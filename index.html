@@ -7892,8 +7892,33 @@ class FamilySortApp {
   }
 }
 
+// Окна (подарок дня, победа и т.д.) должны целиком влезать по высоте,
+// даже в низком iframe (Пикабу, Яндекс в горизонтали). Если не влезает — уменьшаем через zoom.
+function setupModalFit() {
+  const fit = (modal) => {
+    const bd = modal.closest('.modal-backdrop');
+    if (!bd || bd.classList.contains('hidden')) return;
+    modal.style.zoom = '';
+    const h = modal.offsetHeight;
+    if (!h) return;
+    const cs = getComputedStyle(bd);
+    // 30px — запас на ленту-заголовок, торчащую над окном
+    const avail = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 30;
+    const k = Math.min(1, avail / h);
+    if (k < 0.995) modal.style.zoom = String(Math.max(0.5, k));
+  };
+  const fitAll = () => document.querySelectorAll('.modal-backdrop:not(.hidden) .poki-modal').forEach(fit);
+  const mo = new MutationObserver(() => { fitAll(); setTimeout(fitAll, 120); });
+  document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+    mo.observe(bd, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });
+  });
+  window.addEventListener('resize', fitAll);
+  window.addEventListener('orientationchange', fitAll);
+}
+
 window.__fsBoot = (() => {
   const app = new FamilySortApp();
+  setupModalFit();
   app.init();
   window.__familySort = app;
 });
