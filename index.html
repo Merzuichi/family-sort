@@ -1930,7 +1930,7 @@ body.ny-event .snowfall {
 body{font-family:'Nunito','Segoe UI',system-ui,sans-serif}
 
 </style>
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115006453,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115006453,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});window.__goal=function(n,p){try{ym(115006453,"reachGoal",n,p);if(p){for(var k in p){var v=p[k];if(k==="level")v="L"+("0"+v).slice(-2);var o={},t={};t[String(v)]=1;o[n+"_"+k]=t;ym(115006453,"params",o)}}}catch(e){}};</script>
 </head>
 <body>
   <canvas id="particle-canvas"></canvas>
@@ -4140,6 +4140,7 @@ class AdManager {
 
   // Show Rewarded Video Ad — in dev mode (ADS_ENABLED = false) grants reward instantly without ad overlay
   async showRewarded(placement = 'reward', rewardLabel = 'Награда') {
+    __goal('rewarded_ad', { placement });
     if (!ADS_ENABLED) return true;
     if (this.isShowingAd) return false;
 
@@ -6313,6 +6314,7 @@ class FamilySortApp {
   }
 
   triggerSmartHint(reason = 'idle') {
+    __goal('stuck_hint', { level: this.levelNum });
     const move = this.findSmartMove();
     if (move) {
       this.activeHintPair = move;
@@ -6344,6 +6346,7 @@ class FamilySortApp {
       this.openSettingsModal(true);
     };
     document.getElementById('menu-restart').onclick = () => {
+      __goal('level_restart', { level: this.levelNum });
       audio.playTap();
       if (this.levelActive) this.storage.data.winStreak = 0;
       document.getElementById('modal-analytics').classList.add('hidden');
@@ -6381,6 +6384,7 @@ class FamilySortApp {
     }
 
     document.getElementById('btn-quit-confirm').onclick = () => {
+      __goal('level_quit', { level: this.levelNum });
       audio.playTap();
       document.getElementById('modal-quit').classList.add('hidden');
       this.storage.data.winStreak = 0;
@@ -6728,6 +6732,8 @@ class FamilySortApp {
 
   // ==================== START LEVEL ====================
   startLevel(levelNum, seedOffset = 0) {
+    if (!window.__fsStarted) { window.__fsStarted = 1; __goal('game_start'); }
+    __goal('level_start', { level: levelNum });
     this.levelNum = Math.max(1, Math.floor(levelNum || 1));
     const gen = generateLevel(this.levelNum, seedOffset);
     this.levelMeta = gen.meta;
@@ -6989,6 +6995,7 @@ class FamilySortApp {
 
   // ==================== BOOSTERS ====================
   async handleUndo() {
+    __goal('booster_use', { type: 'undo' });
     if (!this.levelActive || this.engine.isPouring()) return;
     if (this.history.length === 0) {
       audio.playBlocked();
@@ -7012,6 +7019,7 @@ class FamilySortApp {
   }
 
   async handleShuffleStart() {
+    __goal('booster_use', { type: 'shuffle' });
     if (!this.levelActive || this.engine.isPouring()) return;
     if (this.levelNum < 2) {
       audio.playBlocked();
@@ -7066,6 +7074,7 @@ class FamilySortApp {
   }
 
   async handleExtraBottle() {
+    __goal('booster_use', { type: 'extra' });
     if (!this.levelActive || this.engine.isPouring()) return;
     if (this.levelNum < 3) {
       audio.playBlocked();
@@ -7097,6 +7106,7 @@ class FamilySortApp {
 
   // ==================== WIN ====================
   triggerLevelWin() {
+    __goal('level_win', { level: this.levelNum });
     this.levelActive = false;
     this.ads.gameplayStop();
     audio.playWin();
@@ -7247,6 +7257,7 @@ class FamilySortApp {
     for (let i = 1; i < AREAS.length; i++) {
       if (this.isAreaUnlocked(i) && !d.seenZones[i]) {
         d.seenZones[i] = true;
+        __goal('zone_unlock', { zone: i });
         this.storage.save();
         const area = AREAS[i];
         const nameEl = document.getElementById('zone-unlock-name');
@@ -7269,6 +7280,7 @@ class FamilySortApp {
   }
 
   openHomeScreen() {
+    __goal('home_open', { level: this.storage.data.currentLevel, built: Object.keys(this.storage.data.areaTasks || {}).length });
     ensureDailyState(this.storage, this.hasUndoneAreaTasks());
     this.showScreen('screen-home');
     this.switchHomeTab('home');
@@ -7447,6 +7459,7 @@ class FamilySortApp {
   finishLoginClaim(mult) {
     const reward = claimLogin(this.storage, mult);
     if (!reward) return;
+    __goal('daily_claim', { x: mult });
     addFlakes(this.storage, FLAKES.login);
     audio.playCoin();
     this.particles.confetti();
@@ -7566,6 +7579,7 @@ class FamilySortApp {
   openTasksModal(areaIdx = null) {
     const d = this.storage.data;
     const zIdx = areaIdx !== null ? areaIdx : (d.activeAreaIdx || 0);
+    __goal('tasks_open', { zone: zIdx });
     const area = AREAS[zIdx] || AREAS[0];
     document.getElementById('tasks-modal-title').textContent = `⭐ ${area.name}`;
     const list = document.getElementById('tasks-list');
@@ -7589,6 +7603,7 @@ class FamilySortApp {
           if (d.stars < task.cost) return;
           if (!d.devInfinite) d.stars -= task.cost;
           d.areaTasks[task.id] = true;
+        __goal('upgrade_done', { task: task.id });
           d.activeAreaIdx = zIdx;
           this.storage.addCoins(75);
           this.storage.updateAchievement('tasksDone', 1);
@@ -7715,6 +7730,7 @@ class FamilySortApp {
   }
 
   openShopModal() {
+    __goal('shop_open');
     this.renderShopContent(document.getElementById('shop-list'));
     document.getElementById('modal-shop').classList.remove('hidden');
   }
